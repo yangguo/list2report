@@ -1,8 +1,14 @@
-import streamlit as st
 import pandas as pd
+import streamlit as st
+import streamlit.components.v1 as components
 
-
-from checkreport import doctable,download_svg_link,download_word_link
+from checkreport import (
+    doctable,
+    doctable_to_html,
+    download_svg_link,
+    download_word_link,
+    gen_summary_table,
+)
 
 
 def main():
@@ -14,36 +20,45 @@ def main():
         xls = pd.ExcelFile(file)
         sheets = xls.sheet_names
         # choose sheet name and click button
-        sheet_name = st.selectbox('Choose sheetname', sheets)
+        sheet_name = st.selectbox("Choose sheetname", sheets)
         # choose header row number and click button
-        header_row = st.number_input('Choose header row',
-                                        min_value=0,
-                                        max_value=10,
-                                        value=0)
+        header_row = st.number_input(
+            "Choose header row", min_value=0, max_value=10, value=0
+        )
 
         df = pd.read_excel(file, header=header_row, sheet_name=sheet_name)
         st.write(df.astype(str))
- 
+
         cols = df.columns
         # input title
-        title = st.sidebar.text_input('Title')
+        title = st.sidebar.text_input("Title")
 
         # select columns on the left
-        hcols = st.sidebar.multiselect('Section column', cols)
+        hcols = st.sidebar.multiselect("Section column", cols)
 
         # select columns on the right
-        dcols = st.sidebar.multiselect('Content column', cols)
+        dcols = st.sidebar.multiselect("Content column", cols)
 
         # click button to generate docx
-        if st.sidebar.button('Generate report', key='generate'):
-            document,fig = doctable(df, title, hcols, dcols)
+        if st.sidebar.button("Generate report"):
+            document, fig = doctable(df, title, hcols, dcols)
             # download docx document
-            filelink = download_word_link(document, 'table2doc.docx', 'Download docx')
+            filelink = download_word_link(document, "table2doc.docx", "Download docx")
             st.sidebar.markdown(filelink, unsafe_allow_html=True)
             # show figure
-            svglink=download_svg_link(fig, 'graph.svg', 'Download svg')
+            svglink = download_svg_link(fig, "graph.svg", "Download svg")
             st.sidebar.markdown(svglink, unsafe_allow_html=True)
 
+        # click button to generate html
+        if st.sidebar.button("Generate html"):
+            html_content = doctable_to_html(df, title, hcols, dcols)
+            components.html(html_content, height=600, scrolling=True)
 
-if __name__ == '__main__':
+        # click button to generate summary table
+        if st.sidebar.button("Generate summary table"):
+            summary_table = gen_summary_table(df, hcols[0], dcols[0])
+            st.write(summary_table)
+
+
+if __name__ == "__main__":
     main()

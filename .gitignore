@@ -134,3 +134,7 @@ dmypy.json
 # ignore folders
 .VSCodeCounter
 .vscode
+
+.trunk
+*.png
+*.json

@@ -3,3 +3,5 @@ plotly
 pandas
 openpyxl
 kaleido
+streamlit
+langchain
