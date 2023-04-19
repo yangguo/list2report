@@ -5,3 +5,5 @@ openpyxl
 kaleido
 streamlit
 langchain
+openai
+tiktoken

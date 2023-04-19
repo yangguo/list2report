@@ -1,6 +1,6 @@
 import base64
 from io import BytesIO
-
+import pandas as pd
 import plotly.express as px
 import plotly.graph_objs as go
 import plotly.io as pio
@@ -195,7 +195,8 @@ def gen_text_list(df, colname, textcolname):
     result = {}
     # get value list by column value
     for col in col_list:
-        result[col] = df[df[colname] == col][textcolname].tolist()
+        txtls = df[df[colname] == col][textcolname].tolist()
+        result[col] = '\n'.join(txtls)
     return result
 
     # genearte summary table from dataframe based on the column name
@@ -208,10 +209,11 @@ def gen_summary_table(df, colname, textcolname):
     result = {}
     # get summary by summary dict
     for key, value in summary_list.items():
-        result[key] = value
+        result[key] = gpt_summarize(value)
     # get first item
-    first_item = list(result.keys())[0]
-    # get first item value
-    first_item_value = result[first_item]
-    sum = gpt_summarize(first_item_value)
-    return sum
+    # first_item = list(result.keys())[0]
+    # # get first item value
+    # first_item_value = result[first_item]
+    # sum = gpt_summarize(first_item_value)
+
+    return result
