@@ -13,6 +13,10 @@ from checkreport import (
 
 def main():
     st.subheader("Convert Table to Word")
+    # initialize summary table
+    if "summary_table" not in st.session_state:
+        st.session_state.summary_table = {}
+
     # upload excel file
     file = st.file_uploader("Upload excel file", type=["xlsx"])
     if file is not None:
@@ -39,25 +43,35 @@ def main():
         # select columns on the right
         dcols = st.sidebar.multiselect("Content column", cols)
 
+        # click button to generate summary table
+        if st.sidebar.button("Generate summary table"):
+            summary_table = gen_summary_table(df, hcols[0], dcols[0])
+            # st.write(summary_table)
+            st.session_state.summary_table = summary_table
+            # display the table dict by key and value
+            for key, value in summary_table.items():
+                st.markdown(f"**{key}**")
+                st.write(value)
+
+        # click button to generate html
+        if st.sidebar.button("Generate html"):
+            # get summary table
+            summary_table = st.session_state.summary_table
+            # st.write(summary_table)
+            html_content = doctable_to_html(df, title, hcols, dcols, summary_table)
+            components.html(html_content, height=600, scrolling=True)
+
         # click button to generate docx
         if st.sidebar.button("Generate report"):
-            document, fig = doctable(df, title, hcols, dcols)
+            # get summary table
+            summary_table = st.session_state.summary_table
+            document, fig = doctable(df, title, hcols, dcols, summary_table)
             # download docx document
             filelink = download_word_link(document, "table2doc.docx", "Download docx")
             st.sidebar.markdown(filelink, unsafe_allow_html=True)
             # show figure
             svglink = download_svg_link(fig, "graph.svg", "Download svg")
             st.sidebar.markdown(svglink, unsafe_allow_html=True)
-
-        # click button to generate html
-        if st.sidebar.button("Generate html"):
-            html_content = doctable_to_html(df, title, hcols, dcols)
-            components.html(html_content, height=600, scrolling=True)
-
-        # click button to generate summary table
-        if st.sidebar.button("Generate summary table"):
-            summary_table = gen_summary_table(df, hcols[0], dcols[0])
-            st.write(summary_table)
 
 
 if __name__ == "__main__":

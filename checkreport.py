@@ -1,11 +1,14 @@
 import base64
-from io import BytesIO
+from io import BytesIO, StringIO
+
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objs as go
 import plotly.io as pio
+import plotly.offline as pyo
 from docx import Document
-from docx.shared import Inches
+from docx.shared import Inches, Pt
+from jinja2 import Template
 
 from gptfunc import gpt_summarize
 
@@ -20,24 +23,43 @@ pio.templates["custom_theme"] = custom_template
 pio.templates.default = "custom_theme"
 
 
-def doctable(df, title, hcols, fcols):
+def doctable(df, title, hcols, fcols, summary):
     for i, col in enumerate(hcols):
         df[col].fillna(method="ffill", inplace=True)
 
-    # df fillna
     df = df.fillna("")
-    tb = df.groupby(hcols, sort=False).size().reset_index(name="Sum")
-    # create picture
-    fig = px.pie(tb, values="Sum", names=hcols[0], title="Graph")
+    tb = df.groupby(hcols, sort=False).size().reset_index(name="总数")
+
+    fig = px.pie(tb, values="总数", names=hcols[0], title="问题统计")
     fig.update_traces(textposition="inside", textinfo="label+value+percent")
+
+    # Set the font for the graph
+    fig.update_layout(
+        font=dict(family="Noto Sans SC"), plot_bgcolor="white", paper_bgcolor="white"
+    )
 
     df3 = df.groupby(hcols)[fcols].agg(list).reset_index()
     document = Document()
+
+    # Set up the document styles
+    style = document.styles["Normal"]
+    font = style.font
+    font.name = "Arial"
+    font.size = Pt(11)
+
+    # Add the title
     document.add_heading(title, 0)
 
-    document.add_heading("Table", 1)
+    # Add summary
+    document.add_heading("概述", 1)
+    for key, value in summary.items():
+        document.add_paragraph(f"{key}: {value}")
+
+    # Add the summary table
+    document.add_heading("问题统计", 1)
 
     table = document.add_table(tb.shape[0] + 1, tb.shape[1])
+    table.style = "Table Grid"
 
     for j in range(tb.shape[-1]):
         table.cell(0, j).text = tb.columns[j]
@@ -46,17 +68,23 @@ def doctable(df, title, hcols, fcols):
         for j in range(tb.shape[-1]):
             table.cell(i + 1, j).text = str(tb.values[i, j])
 
-    # Save the pie chart as an image file
-    fig.write_image("chart.png")
+    # Save the pie chart as an in-memory binary stream
+    chart_stream = BytesIO()
+    fig.write_image(chart_stream, format="png", width=800, height=600)
+    chart_stream.seek(0)
 
     # Insert the pie chart image into the document
-    document.add_picture("chart.png", width=Inches(4))  # Adjust the width as needed
+    document.add_picture(
+        chart_stream, width=Inches(6), height=Inches(4)
+    )  # Adjust the width as needed
 
+    # Add the total
     document.add_paragraph()
-    document.add_paragraph("Total: " + str(len(df)))
+    document.add_paragraph("总数: " + str(len(df)))
 
+    # Add the listing section
     document.add_page_break()
-    document.add_heading("Listing", 1)
+    document.add_heading("问题列表", 1)
 
     count = 1
     for index, row in df3.iterrows():
@@ -99,20 +127,13 @@ def download_svg_link(fig, download_filename, download_link_text):
     return f'<a href="data:image/svg+xml;base64,{b64}" download="{download_filename}">{download_link_text}</a>'
 
 
-from io import StringIO
-
-import plotly.express as px
-import plotly.offline as pyo
-from jinja2 import Template
-
-
-def doctable_to_html(df, title, hcols, fcols):
+def doctable_to_html(df, title, hcols, fcols, summary):
     for _i, col in enumerate(hcols):
         df[col].fillna(method="ffill", inplace=True)
 
     df = df.fillna("")
-    tb = df.groupby(hcols, sort=False).size().reset_index(name="Sum")
-    fig = px.pie(tb, values="Sum", names=hcols[0], title="Graph")
+    tb = df.groupby(hcols, sort=False).size().reset_index(name="总数")
+    fig = px.pie(tb, values="总数", names=hcols[0], title="问题统计")
     fig.update_traces(textposition="inside", textinfo="label+value+percent")
     fig.update_layout(plot_bgcolor="white", paper_bgcolor="white")
 
@@ -125,11 +146,43 @@ def doctable_to_html(df, title, hcols, fcols):
         <title>{{ title }}</title>
         <meta charset="UTF-8">
         <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+        <style>
+            body {
+                font-family: Arial, sans-serif;
+                margin: 40px;
+            }
+            table {
+                border-collapse: collapse;
+                width: 100%;
+                margin-bottom: 40px;
+            }
+            th, td {
+                border: 1px solid #ccc;
+                padding: 8px;
+                text-align: left;
+            }
+            th {
+                background-color: #f2f2f2;
+                font-weight: bold;
+            }
+            h1, h2, h3, h4, h5 {
+                margin-top: 30px;
+                margin-bottom: 10px;
+            }
+        </style>
     </head>
     <body>
         <h1>{{ title }}</h1>
-        <h2>Table</h2>
-        <table border="1">
+        <h2>概述</h2>
+
+        {% for key, value in summary.items() %}
+            <p><strong>{{ key }}</strong></p>
+            <p>{{ value }}</p>
+        {% endfor %}
+
+                <h2>问题统计</h2>
+
+        <table>
             <tr>
                 {% for column in columns %}
                     <th>{{ column }}</th>
@@ -143,10 +196,9 @@ def doctable_to_html(df, title, hcols, fcols):
                 </tr>
             {% endfor %}
         </table>
-        <h3>Total: {{ total }}</h3>
-        <h2>Graph</h2>
+        <h3>总数: {{ total }}</h3>
         {{ graph|safe }}
-        <h2>Listing</h2>
+        <h2>问题列表</h2>
         {% for _, row in df3.iterrows() %}
             {% for col in hcols %}
                 <h3>{{ col }} {{ row[col] }}</h3>
@@ -179,6 +231,7 @@ def doctable_to_html(df, title, hcols, fcols):
             hcols=hcols,
             fcols=fcols,
             item_num=len(df3[fcols[0]].iloc[0]),
+            summary=summary,
         )
     )
 
@@ -196,7 +249,7 @@ def gen_text_list(df, colname, textcolname):
     # get value list by column value
     for col in col_list:
         txtls = df[df[colname] == col][textcolname].tolist()
-        result[col] = '\n'.join(txtls)
+        result[col] = "\n".join(txtls)
     return result
 
     # genearte summary table from dataframe based on the column name
@@ -210,10 +263,11 @@ def gen_summary_table(df, colname, textcolname):
     # get summary by summary dict
     for key, value in summary_list.items():
         result[key] = gpt_summarize(value)
+        # result[key] = value
     # get first item
     # first_item = list(result.keys())[0]
     # # get first item value
     # first_item_value = result[first_item]
     # sum = gpt_summarize(first_item_value)
-
+    # result[first_item] = sum
     return result
