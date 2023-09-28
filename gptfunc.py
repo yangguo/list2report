@@ -8,8 +8,6 @@ from langchain.docstore.document import Document
 from langchain.prompts import PromptTemplate
 from langchain.text_splitter import CharacterTextSplitter
 
-from dotenv import load_dotenv
-
 load_dotenv()
 
 AZURE_BASE_URL = os.environ.get("AZURE_BASE_URL")
@@ -27,6 +25,7 @@ gpt_to_deployment = {
     "gpt-4-32k": AZURE_DEPLOYMENT_NAME_GPT4_32K,
 }
 
+
 # use azure llm based on model name
 def get_azurellm(model_name):
     deployment_name = gpt_to_deployment[model_name]
@@ -39,13 +38,11 @@ def get_azurellm(model_name):
     )
     return llm
 
-
 def gpt_summarize(text, model_name="gpt-35-turbo"):
     text_splitter = CharacterTextSplitter(chunk_size=2000, chunk_overlap=0)
     texts = text_splitter.split_text(text)
 
     docs = [Document(page_content=t) for t in texts]
-
     prompt_template = """Write a concise summary of the following:
 
     {text}
