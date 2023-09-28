@@ -8,6 +8,8 @@ from langchain.docstore.document import Document
 from langchain.prompts import PromptTemplate
 from langchain.text_splitter import CharacterTextSplitter
 
+from dotenv import load_dotenv
+
 load_dotenv()
 
 AZURE_BASE_URL = os.environ.get("AZURE_BASE_URL")
@@ -17,7 +19,6 @@ AZURE_DEPLOYMENT_NAME_16K = os.environ.get("AZURE_DEPLOYMENT_NAME_16K")
 AZURE_DEPLOYMENT_NAME_GPT4 = os.environ.get("AZURE_DEPLOYMENT_NAME_GPT4")
 AZURE_DEPLOYMENT_NAME_GPT4_32K = os.environ.get("AZURE_DEPLOYMENT_NAME_GPT4_32K")
 
-
 # convert gpt model name to azure deployment name
 gpt_to_deployment = {
     "gpt-35-turbo": AZURE_DEPLOYMENT_NAME,
@@ -25,7 +26,6 @@ gpt_to_deployment = {
     "gpt-4": AZURE_DEPLOYMENT_NAME_GPT4,
     "gpt-4-32k": AZURE_DEPLOYMENT_NAME_GPT4_32K,
 }
-
 
 # use azure llm based on model name
 def get_azurellm(model_name):

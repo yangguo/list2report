@@ -25,7 +25,8 @@ pio.templates.default = "custom_theme"
 
 def doctable(df, title, hcols, fcols, summary):
     for i, col in enumerate(hcols):
-        df[col].fillna(method="ffill", inplace=True)
+        # df[col].fillna(method="ffill", inplace=True)
+        df[col].ffill(inplace=True)
 
     df = df.fillna("")
     tb = df.groupby(hcols, sort=False).size().reset_index(name="总数")
@@ -129,7 +130,8 @@ def download_svg_link(fig, download_filename, download_link_text):
 
 def doctable_to_html(df, title, hcols, fcols, summary):
     for _i, col in enumerate(hcols):
-        df[col].fillna(method="ffill", inplace=True)
+        # df[col].fillna(method="ffill", inplace=True)
+        df[col].ffill(inplace=True)
 
     df = df.fillna("")
     tb = df.groupby(hcols, sort=False).size().reset_index(name="总数")
@@ -240,7 +242,8 @@ def doctable_to_html(df, title, hcols, fcols, summary):
 
 # geneate text list from dataframe based on the column name
 def gen_text_list(df, colname, textcolname):
-    df[colname].fillna(method="ffill", inplace=True)
+    # df[colname].fillna(method="ffill", inplace=True)
+    df[colname].ffill(inplace=True)
     df = df.fillna("")
     # get uniqute columne value list
     col_list = df[colname].unique().tolist()
