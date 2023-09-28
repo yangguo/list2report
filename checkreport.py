@@ -255,14 +255,14 @@ def gen_text_list(df, colname, textcolname):
     # genearte summary table from dataframe based on the column name
 
 
-def gen_summary_table(df, colname, textcolname):
+def gen_summary_table(df, colname, textcolname, model_name="gpt-35-turbo"):
     # get summary dict
     summary_list = gen_text_list(df, colname, textcolname)
     # result dict
     result = {}
     # get summary by summary dict
     for key, value in summary_list.items():
-        result[key] = gpt_summarize(value)
+        result[key] = gpt_summarize(value, model_name=model_name)
         # result[key] = value
     # get first item
     # first_item = list(result.keys())[0]
